@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>معمل الكسور | قطّع قبل ما تجمع</title>
+<style>
+  *{box-sizing:border-box;font-family:"Segoe UI",Tahoma,Arial,sans-serif}
+  body{margin:0;background:linear-gradient(160deg,#0f2a4a,#14508c);color:#fff;min-height:100vh;padding:18px}
+  .wrap{max-width:1100px;margin:auto}
+  header{text-align:center;margin-bottom:14px}
+  h1{margin:0;font-size:clamp(30px,5vw,52px)}
+  .sub{opacity:.9;font-size:clamp(16px,2.4vw,22px);margin-top:6px}
+  .card{background:rgba(255,255,255,.97);color:#16324f;border-radius:22px;padding:22px;margin:14px 0;box-shadow:0 14px 35px rgba(0,0,0,.25)}
+  .controls{display:flex;flex-wrap:wrap;gap:14px;align-items:end;justify-content:center}
+  label{font-weight:700;display:block;margin-bottom:6px}
+  select{font-size:26px;padding:8px 14px;border-radius:12px;border:2px solid #b9cfe3;text-align:center}
+  .frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 6px}
+  .frac b{border-bottom:3px solid #16324f;padding:0 12px;font-size:34px;line-height:1.15}
+  .frac span{font-size:34px;line-height:1.15}
+  .op{font-size:42px;font-weight:800;padding-bottom:18px}
+  button{border:0;border-radius:14px;padding:13px 22px;font-size:20px;font-weight:800;cursor:pointer;background:#f2a81d;color:#16324f;transition:.15s}
+  button:hover{transform:translateY(-2px)}
+  button.primary{background:#1677c8;color:#fff}
+  button.ghost{background:#e7eff7;color:#16324f}
+  button:disabled{opacity:.45;cursor:default;transform:none}
+  .steps{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:18px 0 6px}
+  .step{padding:9px 18px;border-radius:999px;background:#e7eff7;font-weight:800;color:#5b748c}
+  .step.on{background:#1677c8;color:#fff}
+  .barlabel{font-weight:800;font-size:20px;margin:18px 0 7px}
+  .bar{display:flex;height:58px;border:3px solid #16324f;border-radius:12px;overflow:hidden;background:#fff;direction:ltr}
+  .cell{flex:1;border-right:2px solid rgba(22,50,79,.35);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#16324f;transition:background .4s}
+  .cell:last-child{border-right:0}
+  .fillA{background:#3d9be9;color:#fff}.fillB{background:#f2a81d}
+  .fillR{background:#35b26f;color:#fff}
+  .msg{text-align:center;font-size:clamp(20px,3vw,30px);font-weight:800;min-height:44px;margin-top:18px}
+  .predict{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+  .timer{font-size:64px;font-weight:900;text-align:center;color:#d64545}
+  .teams{display:grid;grid-template-columns:1fr 1fr;gap:16px;text-align:center}
+  .team{border-radius:18px;padding:16px;color:#fff}
+  .red{background:#c63d3d}.blue{background:#2c6fbb}
+  .score{font-size:56px;font-weight:900;line-height:1.1}
+  .team button{background:#fff;margin:4px;padding:9px 16px;font-size:17px}
+  .trap{display:grid;grid-template-columns:1fr;gap:4px}
+  footer{text-align:center;opacity:.9;padding:8px;font-size:17px}
+  @media(max-width:640px){.teams{grid-template-columns:1fr}.cell{font-size:11px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>🧪 معمل الكسور</h1>
+  <div class="sub">«قطّع قبل ما تجمع» — ليه ما بنجمعش البسط مع البسط والمقام مع المقام؟</div>
+</header>
+
+<section class="card">
+  <div class="controls">
+    <div><label>الكسر الأول</label>
+      <span class="frac"><b><select id="n1"></select></b><span><select id="d1"></select></span></span>
+    </div>
+    <div class="op">+</div>
+    <div><label>الكسر الثاني</label>
+      <span class="frac"><b><select id="n2"></select></b><span><select id="d2"></select></span></span>
+    </div>
+    <button class="ghost" onclick="randomQ()">🎲 سؤال جديد</button>
+  </div>
+
+  <div class="steps">
+    <span class="step" id="s1">١ · توقّع</span>
+    <span class="step" id="s2">٢ · قطّع</span>
+    <span class="step" id="s3">٣ · اجمع</span>
+  </div>
+
+  <div id="stage"></div>
+  <div class="msg" id="msg">قبل أي حساب: الناتج أكبر من ١ ولا أصغر؟ اكتب توقعك في صمت 🤫</div>
+  <div class="predict" id="predict">
+    <button onclick="predict(true)">أكبر من ١</button>
+    <button onclick="predict(false)">أصغر من ١</button>
+  </div>
+  <div class="predict">
+    <button class="primary" id="cutBtn" onclick="cut()" disabled>✂️ قطّع لقطع متساوية</button>
+    <button class="primary" id="sumBtn" onclick="sum()" disabled>➕ اجمع القطع</button>
+    <button class="ghost" onclick="reset()">↺ من الأول</button>
+  </div>
+</section>
+
+<section class="card trap">
+  <h2 style="margin:0;text-align:center">🚨 فخ الخطأ الشائع</h2>
+  <p style="text-align:center;font-size:22px;margin:8px 0">ناس بتقول: ½ + ⅓ = ⅖ … بص على الطولين، هل يعقل؟</p>
+  <div class="barlabel">النصف وحده ½</div>
+  <div class="bar" id="trapA"></div>
+  <div class="barlabel">الناتج المزعوم ⅖ — أقصر من النصف وحده!</div>
+  <div class="bar" id="trapB"></div>
+  <p style="text-align:center;font-weight:800;font-size:20px">جمعنا حاجة موجبة فالناتج قلّ؟ مستحيل. القطع لازم تتساوى الأول.</p>
+</section>
+
+<section class="card">
+  <h2 style="margin:0;text-align:center">⏱️ تحدي الـ٦٠ ثانية الصامت</h2>
+  <p style="text-align:center;font-size:19px">سؤال جديد، ممنوع الكلام، كل فريق يرفع إجابته على لوحته في نفس اللحظة. الكلام الجانبي ينقّص من نقاط فريقك!</p>
+  <div class="timer" id="timer">60</div>
+  <div class="predict">
+    <button class="primary" onclick="startTimer()">ابدأ التحدي</button>
+    <button class="ghost" onclick="stopTimer()">إيقاف</button>
+  </div>
+  <div class="teams" style="margin-top:16px">
+    <div class="team red"><div style="font-size:24px;font-weight:900">الفريق الأحمر 🔴</div>
+      <div class="score" id="scoreR">0</div>
+      <button onclick="score('R',1)">+١ إجابة صح</button>
+      <button onclick="score('R',-1)">−١ كلام جانبي</button>
+    </div>
+    <div class="team blue"><div style="font-size:24px;font-weight:900">الفريق الأزرق 🔵</div>
+      <div class="score" id="scoreB">0</div>
+      <button onclick="score('B',1)">+١ إجابة صح</button>
+      <button onclick="score('B',-1)">−١ كلام جانبي</button>
+    </div>
+  </div>
+</section>
+
+<footer>إعداد الأستاذ إبراهيم شحاتة · معمل بصري لدرس جمع الكسور غير المتشابهة</footer>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const gcd=(a,b)=>b?gcd(b,a%b):a, lcm=(a,b)=>a*b/gcd(a,b);
+function fillSel(id,from,to,val){const s=$(id);for(let i=from;i<=to;i++){const o=document.createElement('option');o.value=o.textContent=i;s.appendChild(o)}s.value=val}
+fillSel('n1',1,9,1);fillSel('d1',2,12,2);fillSel('n2',1,9,1);fillSel('d2',2,12,3);
+['n1','d1','n2','d2'].forEach(id=>$(id).addEventListener('change',reset));
+
+function vals(){return{n1:+$('n1').value,d1:+$('d1').value,n2:+$('n2').value,d2:+$('d2').value}}
+function bar(total,filled,cls,label){
+  let cells='';
+  for(let i=0;i<total;i++)cells+=`<div class="cell ${i<filled?cls:''}">${i<filled?'1/'+total:''}</div>`;
+  return `<div class="barlabel">${label}</div><div class="bar">${cells}</div>`;
+}
+function draw(mode){
+  const{n1,d1,n2,d2}=vals(),L=lcm(d1,d2),a=n1*(L/d1),b=n2*(L/d2);
+  let h='';
+  if(mode==='start'){
+    h+=bar(d1,n1,'fillA',`الكسر الأول: ${n1}/${d1} — قطع كبيرة`);
+    h+=bar(d2,n2,'fillB',`الكسر الثاني: ${n2}/${d2} — قطع بحجم مختلف!`);
+  }else if(mode==='cut'){
+    h+=bar(L,a,'fillA',`${n1}/${d1} بعد التقطيع = ${a}/${L}`);
+    h+=bar(L,b,'fillB',`${n2}/${d2} بعد التقطيع = ${b}/${L}`);
+  }else{
+    const total=a+b,whole=Math.floor(total/L),rem=total%L;
+    for(let w=0;w<whole;w++)h+=bar(L,L,'fillR',`واحد صحيح كامل (${L}/${L})`);
+    if(rem||!whole)h+=bar(L,rem,'fillR',`الباقي: ${rem}/${L}`);
+    h+=bar(L,a,'fillA',`للمقارنة — الأول: ${a}/${L}`);
+  }
+  $('stage').innerHTML=h;
+}
+function setStep(n){[1,2,3].forEach(i=>$('s'+i).classList.toggle('on',i===n))}
+function reset(){
+  draw('start');setStep(1);
+  $('msg').textContent='قبل أي حساب: الناتج أكبر من ١ ولا أصغر؟ اكتب توقعك في صمت 🤫';
+  $('predict').style.display='flex';
+  $('cutBtn').disabled=true;$('sumBtn').disabled=true;
+}
+function predict(bigger){
+  const{n1,d1,n2,d2}=vals(),sum=n1/d1+n2/d2,actual=sum>1;
+  if(Math.abs(sum-1)<1e-9)$('msg').textContent='الناتج يساوي ١ بالضبط! دلوقتي قطّع وشوف بنفسك.';
+  else $('msg').textContent=(bigger===actual?'توقع صح! 🎉 ':'توقع غلط، وده أحلى جزء — هنكتشف ليه. ')+'دلوقتي قطّع الشكلين لقطع بنفس الحجم.';
+  $('predict').style.display='none';$('cutBtn').disabled=false;setStep(2);
+}
+function cut(){
+  const{n1,d1,n2,d2}=vals(),L=lcm(d1,d2);
+  draw('cut');
+  $('msg').textContent=`قطّعنا الكل لأجزاء من ${L}: بقى عندنا ${n1*(L/d1)} قطعة + ${n2*(L/d2)} قطعة، وكلها بنفس الحجم.`;
+  $('cutBtn').disabled=true;$('sumBtn').disabled=false;setStep(3);
+}
+function sum(){
+  const{n1,d1,n2,d2}=vals(),L=lcm(d1,d2),t=n1*(L/d1)+n2*(L/d2),g=gcd(t,L);
+  draw('sum');
+  $('msg').textContent=`${n1}/${d1} + ${n2}/${d2} = ${t}/${L}`+(g>1?` = ${t/g}/${L/g} بعد التبسيط.`:'')+' المقام ما اتجمعش، لأنه حجم القطعة مش عددها.';
+  $('sumBtn').disabled=true;
+}
+function randomQ(){
+  const pick=a=>a[Math.floor(Math.random()*a.length)];
+  $('d1').value=pick([2,3,4,5,6,8]);$('d2').value=pick([3,4,5,6,8,10]);
+  $('n1').value=1+Math.floor(Math.random()*(+$('d1').value-1));
+  $('n2').value=1+Math.floor(Math.random()*(+$('d2').value-1));
+  reset();
+}
+// trap bars
+function trapBar(id,total,filled,cls){let c='';for(let i=0;i<total;i++)c+=`<div class="cell ${i<filled?cls:''}"></div>`;$(id).innerHTML=c}
+trapBar('trapA',2,1,'fillA');trapBar('trapB',5,2,'fillB');
+// timer + scores
+let t=null,left=60;
+function startTimer(){randomQ();stopTimer();left=60;$('timer').textContent=left;
+  t=setInterval(()=>{left--;$('timer').textContent=Math.max(left,0);
+    if(left<=0){stopTimer();$('msg').textContent='انتهى الوقت! ارفعوا اللوحات مع بعض 🖐️';}},1000)}
+function stopTimer(){if(t)clearInterval(t);t=null}
+function score(team,d){const el=$('score'+team);el.textContent=+el.textContent+d}
+reset();
+</script>
+</body>
+</html>
